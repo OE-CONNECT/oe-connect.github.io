@@ -3,6 +3,11 @@ let allManuscripts = [];
 let map, markersLayer;
 let filterCity = '';
 
+const rootStyles = getComputedStyle(document.documentElement);
+const COLOR_ACCENT  = rootStyles.getPropertyValue('--color-accent').trim();
+const COLOR_PRIMARY = rootStyles.getPropertyValue('--color-primary').trim();
+const COLOR_GOLD    = rootStyles.getPropertyValue('--color-gold').trim();
+
 function getManuscriptGroupKey(value) {
   const raw = String(value ?? '').trim();
   if (!raw) return '';
@@ -297,9 +302,9 @@ function updateMap(list) {
     const total = fullCount + fragmentCount;
 
     let color;
-    if (total <= 2) color = '#1A3A6E';
-    else if (total <= 6) color = '#8B1A1A';
-    else color = '#D4AF37';
+      if (total <= 2) color = COLOR_ACCENT;
+      else if (total <= 6) color = COLOR_PRIMARY;
+      else color = COLOR_GOLD;
 
     const icon = L.divIcon({
       className: 'custom-marker',
