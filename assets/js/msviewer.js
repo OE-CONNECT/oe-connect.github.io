@@ -82,6 +82,8 @@ function addShareButton() {
   btn.textContent = 'Short link';         
   btn.style.fontSize = '0.9em';
   btn.style.padding = '0 10px';
+  btn.style.fontWeight = 'bold';
+  btn.style.color = '#9E2A2B';
 
   btn.addEventListener('click', createShortLink);
 
