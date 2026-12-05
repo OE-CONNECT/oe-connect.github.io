@@ -99,10 +99,26 @@ async function createShortLink() {
   try {
     const longUrl = window.location.href;
 
+    // Try to create a meaningful slug from the ms parameter
+    const urlParams = new URLSearchParams(window.location.search);
+    const msId = urlParams.get('ms');
+
+    let slug = null;
+    if (msId) {
+      // Clean the manuscript ID and create a nice prefix
+      const cleanId = msId.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+      // Add a short random part so multiple views of the same manuscript get unique links
+      const randomPart = Math.random().toString(36).substring(2, 6);
+      slug = `ms${cleanId}-${randomPart}`;   // e.g. ms040-x7k2
+    }
+
     const response = await fetch('https://link.oe-connect.workers.dev', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url: longUrl })
+      body: JSON.stringify({
+        url: longUrl,
+        slug: slug          // send the custom slug
+      })
     });
 
     const data = await response.json();
@@ -120,7 +136,6 @@ async function createShortLink() {
     btn.textContent = 'Error';
   }
 
-  // Reset button
   setTimeout(() => {
     btn.textContent = originalText;
     btn.disabled = false;
