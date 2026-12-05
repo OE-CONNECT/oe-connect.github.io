@@ -10,7 +10,6 @@ let title = 'Leiden, Leiden University Libraries, VLQ 106';
 
 async function loadManuscript() {
   if (!msId) {
-    // No ?ms= parameter → use the fallback
     initViewer(manifest, title);
     return;
   }
@@ -52,12 +51,82 @@ async function loadManuscript() {
 function initViewer(manifestUrl, manuscriptTitle) {
   document.getElementById('manuscript-title').textContent = 'Viewing ' + manuscriptTitle;
 
-  new Tify({
+  const tify = new Tify({
     container: '#tify',
     manifestUrl: manifestUrl,
     urlQueryKey: 'tify',
     urlQueryParams: ['pages', 'pan', 'zoom']
   });
+
+  // Add the short-link button once TIFY is ready
+  tify.ready.then(() => {
+    addShareButton();
+    
+    // Re-add the button if TIFY re-renders the header
+    const observer = new MutationObserver(addShareButton);
+    observer.observe(document.querySelector('.tify') || document.body, {
+      childList: true,
+      subtree: true
+    });
+  });
+}
+
+function addShareButton() {
+  const group = document.querySelector('.tify-header-button-group');
+  if (!group || group.querySelector('.oe-short-link-btn')) return;
+
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'tify-header-button oe-short-link-btn';
+  btn.title = 'Copy short link';
+  btn.innerHTML = '🔗';
+  btn.style.fontSize = '1.1em';
+
+  btn.addEventListener('click', createShortLink);
+
+  group.appendChild(btn);
+}
+
+async function createShortLink() {
+  const btn = document.querySelector('.oe-short-link-btn');
+  const originalText = btn.innerHTML;
+  btn.innerHTML = '…';
+  btn.disabled = true;
+
+  try {
+    // Current full URL (includes the current page / pan / zoom)
+    const longUrl = window.location.href;
+
+    const response = await fetch('https://link.oe-connect.workers.dev', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: longUrl })
+    });
+
+    const data = await response.json();
+
+    if (data.shortUrl) {
+      await navigator.clipboard.writeText(data.shortUrl);
+      btn.innerHTML = '✓';
+      btn.title = 'Short link copied!';
+      
+      // Optional: show a small notification
+      alert('Short link copied:\n' + data.shortUrl);
+    } else {
+      throw new Error('No shortUrl returned');
+    }
+  } catch (err) {
+    console.error(err);
+    btn.innerHTML = '✕';
+    alert('Failed to create short link');
+  }
+
+  // Reset button after 2 seconds
+  setTimeout(() => {
+    btn.innerHTML = originalText;
+    btn.title = 'Copy short link';
+    btn.disabled = false;
+  }, 2000);
 }
 
 loadManuscript();
