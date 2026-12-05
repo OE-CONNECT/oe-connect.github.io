@@ -78,9 +78,10 @@ function addShareButton() {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'tify-header-button oe-short-link-btn';
-  btn.title = 'Copy short link';
-  btn.innerHTML = '🔗';
-  btn.style.fontSize = '1.1em';
+  btn.title = 'Copy short link to this view';
+  btn.textContent = 'Short link';         
+  btn.style.fontSize = '0.9em';
+  btn.style.padding = '0 10px';
 
   btn.addEventListener('click', createShortLink);
 
@@ -89,12 +90,13 @@ function addShareButton() {
 
 async function createShortLink() {
   const btn = document.querySelector('.oe-short-link-btn');
-  const originalText = btn.innerHTML;
-  btn.innerHTML = '…';
+  if (!btn) return;
+
+  const originalText = btn.textContent;
+  btn.textContent = 'Creating…';
   btn.disabled = true;
 
   try {
-    // Current full URL (includes the current page / pan / zoom)
     const longUrl = window.location.href;
 
     const response = await fetch('https://link.oe-connect.workers.dev', {
@@ -107,26 +109,63 @@ async function createShortLink() {
 
     if (data.shortUrl) {
       await navigator.clipboard.writeText(data.shortUrl);
-      btn.innerHTML = '✓';
-      btn.title = 'Short link copied!';
-      
-      // Optional: show a small notification
-      alert('Short link copied:\n' + data.shortUrl);
+      showToast('Short link copied!');
+      btn.textContent = 'Copied!';
     } else {
       throw new Error('No shortUrl returned');
     }
   } catch (err) {
     console.error(err);
-    btn.innerHTML = '✕';
-    alert('Failed to create short link');
+    showToast('Failed to create short link', true);
+    btn.textContent = 'Error';
   }
 
-  // Reset button after 2 seconds
+  // Reset button
   setTimeout(() => {
-    btn.innerHTML = originalText;
-    btn.title = 'Copy short link';
+    btn.textContent = originalText;
     btn.disabled = false;
   }, 2000);
+}
+
+// Toast notification
+function showToast(message, isError = false) {
+  // Remove existing toast if any
+  const existing = document.querySelector('.oe-toast');
+  if (existing) existing.remove();
+
+  const toast = document.createElement('div');
+  toast.className = 'oe-toast';
+  toast.textContent = message;
+
+  Object.assign(toast.style, {
+    position: 'fixed',
+    top: '20px',
+    left: '50%',
+    transform: 'translateX(-50%)',
+    background: isError ? '#c62828' : '#2e7d32',
+    color: 'white',
+    padding: '10px 20px',
+    borderRadius: '6px',
+    fontSize: '14px',
+    fontWeight: '500',
+    zIndex: '99999',
+    boxShadow: '0 4px 12px rgba(0,0,0,0.2)',
+    opacity: '0',
+    transition: 'opacity 0.3s ease',
+  });
+
+  document.body.appendChild(toast);
+
+  // Fade in
+  requestAnimationFrame(() => {
+    toast.style.opacity = '1';
+  });
+
+  // Fade out and remove
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    setTimeout(() => toast.remove(), 300);
+  }, 2500);
 }
 
 loadManuscript();
