@@ -32,8 +32,7 @@ async function loadManuscript() {
         if (row) {
           title = row['SHELFMARK']?.trim() || title;
           manifest = row['IIIF Manifest']?.trim() || manifest;
-          const oeContents = row['OE Contents']?.trim() || '';
-          document.getElementById('oe-contents').innerHTML = oeContents;
+          oeContents = row['OE Contents']?.trim() || oeContents;
           
           initViewer(manifest, title);
         } else {
@@ -54,7 +53,8 @@ async function loadManuscript() {
 
 function initViewer(manifestUrl, manuscriptTitle) {
   document.getElementById('manuscript-title').textContent = 'Viewing ' + manuscriptTitle;
-
+  document.getElementById('oe-contents').innerHTML = oeContents;
+  
   const tify = new Tify({
     container: '#tify',
     manifestUrl: manifestUrl,
