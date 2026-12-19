@@ -7,6 +7,7 @@ const titleElement = document.getElementById('manuscript-title');
 // Fallback values
 let manifest = 'https://digitalcollections.universiteitleiden.nl/iiif_manifest/item:4167709/manifest';
 let title = 'Leiden, Leiden University Libraries, VLQ 106';
+let oe-contents = 'This is a fallback page, showing the amazing manuscript containing the Old English Leiden Riddle (and a little glossary of Old English elf names)'
 
 async function loadManuscript() {
   if (!msId) {
@@ -31,6 +32,9 @@ async function loadManuscript() {
         if (row) {
           title = row['SHELFMARK']?.trim() || title;
           manifest = row['IIIF Manifest']?.trim() || manifest;
+          const oeContents = row['OE Contents']?.trim() || '';
+          document.getElementById('oe-contents').innerHTML = oeContents;
+          
           initViewer(manifest, title);
         } else {
           titleElement.textContent = `Manuscript “${msId}” not found`;
