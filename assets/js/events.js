@@ -125,24 +125,24 @@ function renderEvents() {
 
   let html = '';
 
-  html += `<h1 class="status-heading">Upcoming events (${upcomingEvents.length})</h1>`;
-  html += `<h2 class="group-heading" style="text-align: center;">OE-CONNECT events</h2>`;
+  html += `<h2 class="status-heading">Upcoming events (${upcomingEvents.length})</h2>`;
+  html += `<h3 class="group-heading" style="text-align: center;">OE-CONNECT events</h3>`;
   html += oeUpcoming.length
     ? oeUpcoming.map(renderCard).join('')
     : '<p>No matching OE-CONNECT upcoming events.</p>';
 
-  html += `<h2 class="group-heading" style="text-align: center;">Other Old English events</h2>`;
+  html += `<h3 class="group-heading" style="text-align: center;">Other Old English events</h3>`;
   html += otherUpcoming.length
     ? otherUpcoming.map(renderCard).join('')
     : '<p>No matching other upcoming events.</p>';
 
-  html += `<h1 class="status-heading">Past events (${pastEvents.length})</h1>`;
-  html += `<h2 class="group-heading" style="text-align: center;">OE-CONNECT events</h2>`;
+  html += `<h2 class="status-heading">Past events (${pastEvents.length})</h2>`;
+  html += `<h3 class="group-heading" style="text-align: center;">OE-CONNECT events</h3>`;
   html += oePast.length
     ? oePast.map(renderCard).join('')
     : '<p>No matching OE-CONNECT past events.</p>';
 
-  html += `<h2 class="group-heading" style="text-align: center;">Other Old English events</h2>`;
+  html += `<h3 class="group-heading" style="text-align: center;">Other Old English events</h3>`;
   html += otherPast.length
     ? otherPast.map(renderCard).join('')
     : '<p>No matching other past events.</p>';

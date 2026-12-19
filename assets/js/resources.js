@@ -165,7 +165,7 @@
         if (groups[cat] && groups[cat].length > 0) {
           hasContent = true;
           const items = shuffle(groups[cat]);
-          html += `<h2 class="group-heading">${cat} (${items.length})</h2>`;
+          html += `<h3 class="group-heading">${cat} (${items.length})</h3>`;
           items.forEach(r => html += renderCard(r));
         }
       });
@@ -175,7 +175,7 @@
         if (!categoryOrder.includes(cat) && groups[cat].length > 0) {
           hasContent = true;
           const items = shuffle(groups[cat]);
-          html += `<h2 class="group-heading">${cat} (${items.length})</h2>`;
+          html += `<h3 class="group-heading">${cat} (${items.length})</h3>`;
           items.forEach(r => html += renderCard(r));
         }
       });
