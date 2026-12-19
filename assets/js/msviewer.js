@@ -2,23 +2,36 @@ import Tify from 'https://cdn.jsdelivr.net/npm/tify@0.36.2/dist/tify.js';
 
 const params = new URLSearchParams(window.location.search);
 const msId = params.get('ms');
-const titleElement = document.getElementById('manuscript-title');
+const cardContainer = document.getElementById('msContainer');
 
 // Fallback values
-let manifest = 'https://digitalcollections.universiteitleiden.nl/iiif_manifest/item:4167709/manifest';
-let title = 'Leiden, Leiden University Libraries, VLQ 106';
-let oeContents = 'This is a fallback page, showing the amazing manuscript containing the Old English Leiden Riddle (and a little glossary of Old English elf names)';
+const fallbackManifest = 'https://digitalcollections.universiteitleiden.nl/iiif_manifest/item:4167709/manifest';
+
+const fallbackManuscript = {
+  'OE-CONNECT ID': '',
+  'SHELFMARK': 'Leiden, Leiden University Libraries, VLQ 106',
+  'OE contents':
+    'This is a fallback page, showing the amazing manuscript containing the Old English Leiden Riddle (and a little glossary of Old English elf names)',
+  'IIIF Manifest': fallbackManifest,
+  'Fragment or full': 'Full MS'
+};
 
 async function loadManuscript() {
-  if (!msId) {
-    initViewer(manifest, title);
+  if (!msId || !msId.trim()) {
+    renderCards([fallbackManuscript]);
+    initViewer(fallbackManifest);
     return;
   }
 
-  titleElement.textContent = 'Loading facsimile…';
+  cardContainer.textContent = 'Loading manuscript…';
 
   try {
     const response = await fetch('assets/data/mss.csv');
+
+    if (!response.ok) {
+      throw new Error(`Could not load CSV: HTTP ${response.status}`);
+    }
+
     const csvText = await response.text();
 
     Papa.parse(csvText, {
@@ -26,37 +39,43 @@ async function loadManuscript() {
       skipEmptyLines: true,
       complete: (results) => {
         const row = results.data.find(r =>
-          r['OE-CONNECT ID']?.trim().toUpperCase() === msId.trim().toUpperCase()
+          r['OE-CONNECT ID']?.trim().toUpperCase() ===
+          msId.trim().toUpperCase()
         );
 
-        if (row) {
-          title = row['SHELFMARK']?.trim() || title;
-          manifest = row['IIIF Manifest']?.trim() || manifest;
-          oeContents = row['OE contents']?.trim() || oeContents;
-          
-          initViewer(manifest, title, oeContents);
-        } else {
-          titleElement.textContent = `Manuscript “${msId}” not found`;
+        if (!row) {
+          cardContainer.textContent = `Manuscript “${msId}” not found`;
           console.warn('No matching OE-CONNECT ID found:', msId);
+          return;
         }
+
+        // renderCards expects an array; supply just the selected row.
+        renderCards([row]);
+
+        const manifestUrl = (row['IIIF Manifest'] || '').trim();
+
+        if (!manifestUrl) {
+          const message = document.createElement('p');
+          message.textContent =
+            'No IIIF manifest is available for this manuscript. Use the card’s digital facsimile link, if available.';
+          cardContainer.appendChild(message);
+          return;
+        }
+
+        initViewer(manifestUrl);
       },
       error: (err) => {
         console.error('CSV parsing error:', err);
-        titleElement.textContent = 'Error loading manuscript list';
+        cardContainer.textContent = 'Error loading manuscript list';
       }
     });
   } catch (err) {
     console.error('Failed to load CSV:', err);
-    titleElement.textContent = 'Error loading manuscript list';
+    cardContainer.textContent = 'Error loading manuscript list';
   }
 }
 
-oeContents = oeContents.replace(/target="_blank"/g, '');
-
-function initViewer(manifestUrl, manuscriptTitle, oeContents) {
-  document.getElementById('manuscript-title').textContent = 'Viewing ' + manuscriptTitle;
-  document.getElementById('oe-contents').innerHTML = oeContents;
-  
+function initViewer(manifestUrl) {
   const tify = new Tify({
     container: '#tify',
     manifestUrl: manifestUrl,
@@ -64,17 +83,74 @@ function initViewer(manifestUrl, manuscriptTitle, oeContents) {
     urlQueryParams: ['pages', 'pan', 'zoom']
   });
 
-  // Add the short-link button once TIFY is ready
+  // Add the short-link button once Tify is ready.
   tify.ready.then(() => {
     addShareButton();
-    
-    // Re-add the button if TIFY re-renders the header
+
+    // Re-add the button if Tify re-renders the header.
     const observer = new MutationObserver(addShareButton);
     observer.observe(document.querySelector('.tify') || document.body, {
       childList: true,
       subtree: true
     });
   });
+}
+
+function renderCards(list) {
+  const container = document.getElementById('msContainer');
+  if (list.length === 0) {
+    container.innerHTML = '<p>No manuscripts match the current filters.</p>';
+    return;
+  }
+
+  let html = '';
+  list.forEach(m => {
+    const id = m['OE-CONNECT ID'] || '';
+    const type = (m['Fragment or full'] || '').trim();
+    const icon = type === 'Fragment'
+      ? 'assets/images/icon.fragment.png'
+      : 'assets/images/icon.ms.png';
+
+    const iiifManifest = (m['IIIF Manifest'] || '').trim();
+    const secondary = [];
+    if (m['Ker ID'] && m.URL_Searobend) {
+      secondary.push(`<a href="${m.URL_Searobend}" target="_blank" rel="noopener">${m['Ker ID']}</a>`);
+    }
+    if (m.URL_GN) {
+      const gnId = m.URL_GN.split('/').pop();
+      secondary.push(`<a href="${m.URL_GN}" target="_blank" rel="noopener">Electronic Gneuss-Lapidge ${gnId}</a>`);
+    }
+    if (m.URL_ASMMF) {
+      secondary.push(`<a href="${m.URL_ASMMF}" target="_blank" rel="noopener">ASMMF${m['ASMMF ID'] ? ` ${m['ASMMF ID']}` : ''}</a>`);
+    }
+    if (m['Studer-Joho']) {
+      secondary.push(`<a href="https://glossenwiki.phil.uni-augsburg.de/wiki/images/StuderAEGG.pdf" target="_blank" rel="noopener">Studer-Joho ${m['Studer-Joho']}</a>`);
+    }
+    if (m.OEiS) {
+      secondary.push(`<a href="https://doi.org/10.24894/978-3-7965-5205-2" target="_blank" rel="noopener"><i>OEiS</i> ${m.OEiS}</a>`);
+    }
+    if (iiifManifest) {
+      secondary.push(`<a href="${m['IIIF Manifest']}" target="_blank" rel="noopener">IIIF Manifest</a>`);
+    }
+    if (iiifManifest && m.URL_DIGITAL) {
+      secondary.push(`<a href="${m.URL_DIGITAL}" target="_blank" rel="noopener">Link to alternative portal</a>`);
+    }
+
+    html += `
+      <div class="ms-card">
+        <div class="ms-left">
+          <h3 class="ms-id">${id}</h3>
+          <img src="${icon}" alt="${type}" class="ms-icon">
+        </div>
+        <div class="ms-right">
+          <h3>${m.SHELFMARK || 'Untitled'}</h3>
+          <p>${(m['OE contents'] || '').replace(/target="_blank"/g, '')}</p>
+          ${secondary.length ? `<div class="ms-links-secondary">${secondary.join(' · ')}</div>` : ''}
+        </div>
+      </div>
+    `;
+  });
+  container.innerHTML = html;
 }
 
 function addShareButton() {
