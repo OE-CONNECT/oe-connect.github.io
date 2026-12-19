@@ -32,7 +32,7 @@ async function loadManuscript() {
         if (row) {
           title = row['SHELFMARK']?.trim() || title;
           manifest = row['IIIF Manifest']?.trim() || manifest;
-          oeContents = row['OE Contents']?.trim() || oeContents;
+          oeContents = row['OE contents']?.trim() || oeContents;
           
           initViewer(manifest, title, oeContents);
         } else {
