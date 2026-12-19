@@ -34,7 +34,7 @@ async function loadManuscript() {
           manifest = row['IIIF Manifest']?.trim() || manifest;
           oeContents = row['OE Contents']?.trim() || oeContents;
           
-          initViewer(manifest, title);
+          initViewer(manifest, title, oeContents);
         } else {
           titleElement.textContent = `Manuscript “${msId}” not found`;
           console.warn('No matching OE-CONNECT ID found:', msId);
@@ -51,7 +51,9 @@ async function loadManuscript() {
   }
 }
 
-function initViewer(manifestUrl, manuscriptTitle) {
+oeContents = oeContents.replace(/target="_blank"/g, '');
+
+function initViewer(manifestUrl, manuscriptTitle, oeContents) {
   document.getElementById('manuscript-title').textContent = 'Viewing ' + manuscriptTitle;
   document.getElementById('oe-contents').innerHTML = oeContents;
   
